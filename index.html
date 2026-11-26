@@ -199,7 +199,7 @@ footer p{max-width:80ch}
         <button type="button" class="btn ghost" id="sos-close">Close</button>
       </div>
       <p class="copied" id="sos-note" aria-live="polite"></p>
-      <p>Send opens your email app with the report addressed to <span class="mono">traceline911@gmail.com</span>. If nothing opens, copy the report and email it to that address. If you are in physical danger, contact your local authorities first.</p>
+      <p id="sos-help">Send opens your email app with the report addressed to <span class="mono">traceline911@gmail.com</span>. If nothing opens, copy the report and email it to that address. If you are in physical danger, contact your local authorities first.</p>
     </form>
   </div>
 </div>
@@ -422,6 +422,11 @@ footer p{max-width:80ch}
 
   (function(){
     var TO="traceline911@gmail.com";
+    // Web3Forms access key (public by design). While empty, Send falls back to the visitor's email app.
+    var KEY="0f11ed3f-7c33-4964-9c9c-b6513e9e327f";
+    var sending=false;
+    var help=document.getElementById("sos-help");
+    if(KEY){help.textContent="Send delivers your report straight to our team. If it fails, copy the report and email it to "+TO+". If you are in physical danger, contact your local authorities first.";}
     var tog=document.getElementById("sos-toggle"),panel=document.getElementById("sos-panel");
     var msg=document.getElementById("sos-msg"),contact=document.getElementById("sos-contact");
     var send=document.getElementById("sos-send"),copy=document.getElementById("sos-copy");
@@ -449,6 +454,27 @@ footer p{max-width:80ch}
       sync();
       if(!msg.value.trim()){
         e.preventDefault();n.textContent="Write your report first.";msg.focus();return;
+      }
+      if(KEY){
+        e.preventDefault();
+        if(sending){return;}
+        sending=true;send.textContent="Sending...";n.textContent="";
+        fetch("https://api.web3forms.com/submit",{
+          method:"POST",
+          headers:{"Content-Type":"application/json","Accept":"application/json"},
+          body:JSON.stringify({access_key:KEY,subject:"Emergency report - TraceLine 911",from_name:"TraceLine 911 website",message:body()})
+        }).then(function(r){
+          return r.json().then(function(j){return r.ok&&j.success===true;});
+        }).then(function(ok){
+          if(!ok){throw new Error("not sent");}
+          n.textContent="Report sent. We will review it as soon as possible. Never send funds to anyone who contacts you offering to recover your money.";
+          msg.value="";contact.value="";sync();
+        }).catch(function(){
+          n.textContent="We could not send your report. Use Copy report and email it to "+TO+".";
+        }).then(function(){
+          sending=false;send.textContent="Send";
+        });
+        return;
       }
       if(send.href.length>1900){
         e.preventDefault();n.textContent="This report is too long for an email link. Use Copy report and email it to "+TO+".";return;
