@@ -264,7 +264,7 @@ footer p{max-width:80ch}
   <section id="report">
     <p class="eyebrow">Victim support</p>
     <h2 style="margin-top:10px">Report a scam</h2>
-    <p class="lede">Fill in what you have. The form builds a message you can copy and send to us. Nothing is submitted from this page.</p>
+    <p class="lede">Fill in what you have and send it straight to our team. Never include your seed phrase or private keys.</p>
     <div class="two">
       <div class="panel">
         <h3>Report builder</h3>
@@ -291,10 +291,10 @@ footer p{max-width:80ch}
           <label for="f-date">Date of payment
             <input id="f-date" type="date">
           </label>
-          <label for="f-out">Message to copy
-            <textarea id="f-out" readonly></textarea>
+          <label for="f-contact">How can we reach you? (optional)
+            <input id="f-contact" type="text" placeholder="Telegram or email">
           </label>
-          <div><button class="btn" type="button" id="copy">Copy message</button></div>
+          <div><button class="btn" type="button" id="send-report">Send report</button></div>
           <p class="copied" id="copied" aria-live="polite"></p>
         </form>
       </div>
@@ -389,41 +389,61 @@ footer p{max-width:80ch}
 
 <script>
 (function(){
-  var ids=["f-site","f-chain","f-amt","f-addr","f-tx","f-date"];
-  var out=document.getElementById("f-out");
-  function v(id){return (document.getElementById(id).value||"").trim()||"-";}
+  var WF_KEY="0f11ed3f-7c33-4964-9c9c-b6513e9e327f";
+  var MAIL="traceline911@gmail.com";
+  function v(id){return (document.getElementById(id).value||"").trim();}
   function build(){
-    out.value=[
+    var c=v("f-contact");
+    return [
       "Scam report for TraceLine 911",
       "",
-      "Scam site/app: "+v("f-site"),
+      "Scam site/app: "+(v("f-site")||"-"),
       "Network: "+v("f-chain"),
-      "Amount lost: "+v("f-amt"),
-      "Scam deposit address: "+v("f-addr"),
-      "Transaction hash(es): "+v("f-tx"),
-      "Date of payment: "+v("f-date"),
+      "Amount lost: "+(v("f-amt")||"-"),
+      "Scam deposit address: "+(v("f-addr")||"-"),
+      "Transaction hash(es): "+(v("f-tx")||"-"),
+      "Date of payment: "+(v("f-date")||"-"),
+      "Contact: "+(c||"not provided"),
       "",
-      "I have not shared my seed phrase or private keys with anyone."
+      "Sent from the TraceLine 911 website."
     ].join("\n");
   }
-  ids.forEach(function(id){
-    var el=document.getElementById(id);
-    el.addEventListener("input",build);el.addEventListener("change",build);
-  });
-  document.getElementById("rf").addEventListener("submit",function(e){e.preventDefault();});
+  var form=document.getElementById("rf");
   var note=document.getElementById("copied");
-  document.getElementById("copy").addEventListener("click",function(){
-    function fallback(){out.focus();out.select();note.textContent="Message selected. Press copy on your device.";}
-    try{
-      navigator.clipboard.writeText(out.value).then(function(){note.textContent="Copied. Send it to the contact above.";},fallback);
-    }catch(err){fallback();}
+  var btn=document.getElementById("send-report");
+  var busy=false;
+  form.addEventListener("submit",function(e){e.preventDefault();});
+  btn.addEventListener("click",function(){
+    if(busy){return;}
+    if(!v("f-site")&&!v("f-addr")&&!v("f-tx")){
+      note.textContent="Add the scam website, the deposit address or a transaction hash first.";
+      return;
+    }
+    var payload={access_key:WF_KEY,subject:"Scam report - TraceLine 911",from_name:"TraceLine 911 website",message:build()};
+    var c=v("f-contact");
+    if(/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(c)){payload.email=c;}
+    busy=true;btn.textContent="Sending...";note.textContent="";
+    fetch("https://api.web3forms.com/submit",{
+      method:"POST",
+      headers:{"Content-Type":"application/json","Accept":"application/json"},
+      body:JSON.stringify(payload)
+    }).then(function(r){
+      return r.json().then(function(j){return r.ok&&j.success===true;});
+    }).then(function(ok){
+      if(!ok){throw new Error("not sent");}
+      note.textContent="Report sent. We will review it as soon as possible. Never send funds to anyone who contacts you offering to recover your money.";
+      form.reset();
+    }).catch(function(){
+      note.textContent="We could not send your report. Please email the same details to "+MAIL+".";
+    }).then(function(){
+      busy=false;btn.textContent="Send report";
+    });
   });
-  build();
 
   (function(){
     var TO="traceline911@gmail.com";
     // Web3Forms access key (public by design). While empty, Send falls back to the visitor's email app.
-    var KEY="0f11ed3f-7c33-4964-9c9c-b6513e9e327f";
+    var KEY=WF_KEY;
     var sending=false;
     var help=document.getElementById("sos-help");
     if(KEY){help.textContent="Send delivers your report straight to our team. If it fails, copy the report and email it to "+TO+". If you are in physical danger, contact your local authorities first.";}
