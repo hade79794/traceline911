@@ -112,6 +112,7 @@ input,select,textarea{font:inherit;font-size:15px;color:var(--fg);background:var
 textarea{font-family:var(--mono);font-size:13px;min-height:190px;resize:vertical;line-height:1.5}
 .row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
 .copied{font-family:var(--mono);font-size:13px;color:var(--muted);min-height:1.4em}
+.hint{font-size:13.5px;color:var(--muted);line-height:1.45;margin-top:-4px}
 
 /* funding */
 .fund{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:40px;margin-top:40px;align-items:start}
@@ -291,9 +292,10 @@ footer p{max-width:80ch}
           <label for="f-date">Date of payment
             <input id="f-date" type="date">
           </label>
-          <label for="f-contact">How can we reach you? (optional)
-            <input id="f-contact" type="text" placeholder="Telegram or email">
+          <label for="f-contact">Email or Telegram (required)
+            <input id="f-contact" type="text" placeholder="you@example.com or @username" required>
           </label>
+          <p class="hint">We use this only to reply about this report and to send you the analysis. We never share it.</p>
           <div><button class="btn" type="button" id="send-report">Send report</button></div>
           <p class="copied" id="copied" aria-live="polite"></p>
         </form>
@@ -392,10 +394,11 @@ footer p{max-width:80ch}
   var WF_KEY="0f11ed3f-7c33-4964-9c9c-b6513e9e327f";
   var MAIL="traceline911@gmail.com";
   function v(id){return (document.getElementById(id).value||"").trim();}
-  function build(){
+  function newRef(){return ("TL-"+Date.now().toString(36).slice(-5)+Math.random().toString(36).slice(2,4)).toUpperCase();}
+  function build(ref){
     var c=v("f-contact");
     return [
-      "Scam report for TraceLine 911",
+      "Scam report for TraceLine 911 (ref "+ref+")",
       "",
       "Scam site/app: "+(v("f-site")||"-"),
       "Network: "+v("f-chain"),
@@ -419,9 +422,22 @@ footer p{max-width:80ch}
       note.textContent="Add the scam website, the deposit address or a transaction hash first.";
       return;
     }
-    var payload={access_key:WF_KEY,subject:"Scam report - TraceLine 911",from_name:"TraceLine 911 website",message:build()};
     var c=v("f-contact");
-    if(/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(c)){payload.email=c;}
+    var isMail=/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(c);
+    var isTg=/^(@|(https?:\/\/)?t\.me\/)?[A-Za-z0-9_]{5,32}$/.test(c);
+    if(!c){
+      note.textContent="Add an email or Telegram username so we can send you the analysis.";
+      document.getElementById("f-contact").focus();
+      return;
+    }
+    if(!isMail&&!isTg){
+      note.textContent="Enter a valid email or Telegram username, for example @username.";
+      document.getElementById("f-contact").focus();
+      return;
+    }
+    var ref=newRef();
+    var payload={access_key:WF_KEY,subject:"Scam report "+ref+" - TraceLine 911",from_name:"TraceLine 911 website",message:build(ref)};
+    if(isMail){payload.email=c;}
     busy=true;btn.textContent="Sending...";note.textContent="";
     fetch("https://api.web3forms.com/submit",{
       method:"POST",
@@ -431,7 +447,7 @@ footer p{max-width:80ch}
       return r.json().then(function(j){return r.ok&&j.success===true;});
     }).then(function(ok){
       if(!ok){throw new Error("not sent");}
-      note.textContent="Report sent. We will review it as soon as possible. Never send funds to anyone who contacts you offering to recover your money.";
+      note.textContent="Report received. Reference "+ref+". Your report is under review, and we will contact you at "+c+" with the next steps. Never send funds to anyone who offers to recover your money.";
       form.reset();
     }).catch(function(){
       note.textContent="We could not send your report. Please email the same details to "+MAIL+".";
@@ -478,16 +494,17 @@ footer p{max-width:80ch}
       if(KEY){
         e.preventDefault();
         if(sending){return;}
+        var ref=newRef();
         sending=true;send.textContent="Sending...";n.textContent="";
         fetch("https://api.web3forms.com/submit",{
           method:"POST",
           headers:{"Content-Type":"application/json","Accept":"application/json"},
-          body:JSON.stringify({access_key:KEY,subject:"Emergency report - TraceLine 911",from_name:"TraceLine 911 website",message:body()})
+          body:JSON.stringify({access_key:KEY,subject:"Emergency report "+ref+" - TraceLine 911",from_name:"TraceLine 911 website",message:"Reference: "+ref+"\n\n"+body()})
         }).then(function(r){
           return r.json().then(function(j){return r.ok&&j.success===true;});
         }).then(function(ok){
           if(!ok){throw new Error("not sent");}
-          n.textContent="Report sent. We will review it as soon as possible. Never send funds to anyone who contacts you offering to recover your money.";
+          n.textContent="Report received. Reference "+ref+". Your report is under review. If you left contact details, we will reach you there. Never send funds to anyone who offers to recover your money.";
           msg.value="";contact.value="";sync();
         }).catch(function(){
           n.textContent="We could not send your report. Use Copy report and email it to "+TO+".";
