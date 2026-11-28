@@ -1,0 +1,26 @@
+[
+  {
+    "address": "0x5A6c3D6ad07753d4F2be46f61F776442EeBf11F7",
+    "network": "BNB Chain",
+    "role": "Scam deposit address",
+    "status": "Reported to Binance",
+    "first_seen": "2026-09",
+    "case": "TL-L26LHKC",
+    "summary": "Received 48 BSC-USD from a victim's exchange withdrawal and forwarded the same amount to a collection address shortly afterwards.",
+    "evidence": [
+      { "label": "Token transfers on BscScan", "url": "https://bscscan.com/address/0x5A6c3D6ad07753d4F2be46f61F776442EeBf11F7#tokentxns" }
+    ]
+  },
+  {
+    "address": "0x48D13Aad40182C5867e78a3250f6A40beb7a998e",
+    "network": "BNB Chain",
+    "role": "Collection address",
+    "status": "Reported to Binance",
+    "first_seen": "2026-09",
+    "case": "TL-L26LHKC",
+    "summary": "Received the 48 BSC-USD forwarded from the deposit address above. It later sent funds onward in repeated 5.88 BSC-USD transfers, one of them to an exchange deposit address.",
+    "evidence": [
+      { "label": "Token transfers on BscScan", "url": "https://bscscan.com/address/0x48D13Aad40182C5867e78a3250f6A40beb7a998e#tokentxns" }
+    ]
+  }
+]
